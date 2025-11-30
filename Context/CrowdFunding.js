@@ -2,24 +2,17 @@ import React, { useState, useEffect } from "react";
 import Web3Modal from "web3modal";
 import { ethers } from "ethers";
 
-// Internal Import
 import { crowdFundingAddress, crowdFundingABI } from "./constants";
 
-// Fetch Contract
 const fetchContract = (signerOrProvider) =>
   new ethers.Contract(crowdFundingAddress, crowdFundingABI, signerOrProvider);
 
-// 🟢 Context 생성
 export const CrowdFundingContext = React.createContext();
 
-// 🟢 Provider 컴포넌트 정의
 export const CrowdFundingProvider = ({ children }) => {
   const titleData = "Crowd Funding Contract";
   const [currentAccount, setCurrentAccount] = useState("");
 
-  // ---------------------------
-  // 🟢 Check if wallet is connected
-  // ---------------------------
   const checkIfWalletIsConnected = async () => {
     try {
       if (!window.ethereum) {
@@ -41,9 +34,6 @@ export const CrowdFundingProvider = ({ children }) => {
     }
   };
 
-  // ---------------------------
-  // 🟢 Connect wallet manually
-  // ---------------------------
   const connectWallet = async () => {
     try {
       if (!window.ethereum) return console.log("Please install MetaMask");
@@ -62,9 +52,6 @@ export const CrowdFundingProvider = ({ children }) => {
     checkIfWalletIsConnected();
   }, []);
 
-  // ---------------------------
-  // 🟢 Create Campaign
-  // ---------------------------
   const createCampaign = async (campaign) => {
     const { title, description, deadline, amount } = campaign;
     const web3Modal = new Web3Modal();
@@ -89,15 +76,9 @@ export const CrowdFundingProvider = ({ children }) => {
     }
   };
 
-  // ---------------------------
-  // 🟢 Get All Campaigns
-  // ---------------------------
-  // ---------------------------
-  // 🟢 Get All Campaigns (Fixed)
-  // ---------------------------
   const getCampaigns = async () => {
     try {
-      const provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545"); // ✅ 로컬 Hardhat 직접 접근
+      const provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
       const contract = fetchContract(provider);
       const campaigns = await contract.getCampaigns();
 
@@ -106,7 +87,7 @@ export const CrowdFundingProvider = ({ children }) => {
         title: c.title,
         description: c.description,
         target: ethers.formatUnits(c.target.toString(), "ether"),
-        deadline: Number(c.deadline), // ✅ toNumber() 대신 Number() (ethers v6)
+        deadline: Number(c.deadline),
         amountCollected: ethers.formatUnits(
           c.amountCollected.toString(),
           "ether"
@@ -121,10 +102,12 @@ export const CrowdFundingProvider = ({ children }) => {
     }
   };
 
-  // ---------------------------
-  // 🟢 Get User Campaigns
-  // ---------------------------
   const getUserCampaigns = async () => {
+    if (typeof window === "undefined" || !window.ethereum) {
+      console.error("⚠️ MetaMask not found or window not defined");
+      return [];
+    }
+
     const provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
     const contract = fetchContract(provider);
 
@@ -139,7 +122,7 @@ export const CrowdFundingProvider = ({ children }) => {
       title: c.title,
       description: c.description,
       target: ethers.formatUnits(c.target.toString(), "ether"),
-      deadline: c.deadline.toNumber(),
+      deadline: Number(c.deadline),
       amountCollected: ethers.formatUnits(
         c.amountCollected.toString(),
         "ether"
@@ -148,9 +131,6 @@ export const CrowdFundingProvider = ({ children }) => {
     }));
   };
 
-  // ---------------------------
-  // 🟢 Donate
-  // ---------------------------
   const donate = async (pId, amount) => {
     const web3Modal = new Web3Modal();
     const connection = await web3Modal.connect();
@@ -166,9 +146,6 @@ export const CrowdFundingProvider = ({ children }) => {
     location.reload();
   };
 
-  // ---------------------------
-  // 🟢 Get Donations
-  // ---------------------------
   const getDonations = async (pId) => {
     const provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
     const contract = fetchContract(provider);
@@ -187,9 +164,6 @@ export const CrowdFundingProvider = ({ children }) => {
     return parsed;
   };
 
-  // ---------------------------
-  // 🟢 Return Context
-  // ---------------------------
   return (
     <CrowdFundingContext.Provider
       value={{
